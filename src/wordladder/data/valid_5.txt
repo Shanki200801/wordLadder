@@ -742,6 +742,7 @@ birth
 bises
 bisks
 bison
+bitch
 biter
 bites
 bitsy
@@ -848,6 +849,7 @@ bombe
 bombs
 bonds
 boned
+boner
 bones
 boney
 bongo
@@ -1294,6 +1296,7 @@ chime
 chimp
 china
 chine
+chink
 chino
 chins
 chips
@@ -1441,6 +1444,7 @@ coble
 cobra
 cocas
 cocci
+cocks
 cocky
 cocoa
 cocos
@@ -1688,6 +1692,7 @@ culpa
 culti
 cults
 cumin
+cunts
 cupel
 cupid
 cuppa
@@ -1904,6 +1909,7 @@ diced
 dicer
 dices
 dicey
+dicks
 dicky
 dicot
 dicta
@@ -2776,6 +2782,7 @@ fruit
 frump
 fryer
 fubsy
+fucks
 fucus
 fudge
 fuels
@@ -4920,6 +4927,7 @@ navel
 naves
 navvy
 nawab
+nazis
 neaps
 nears
 neath
@@ -5691,6 +5699,7 @@ prest
 prexy
 preys
 price
+prick
 pricy
 pride
 pried
@@ -5801,6 +5810,7 @@ purse
 pursy
 puses
 pushy
+pussy
 puton
 putti
 putto
@@ -5925,7 +5935,9 @@ ranid
 ranis
 ranks
 rants
+raped
 raper
+rapes
 raphe
 rapid
 rared
@@ -6612,6 +6624,7 @@ shirk
 shirr
 shirt
 shist
+shits
 shiva
 shive
 shivs
@@ -6834,6 +6847,7 @@ slurb
 slurp
 slurs
 slush
+sluts
 slyer
 slyly
 slype
@@ -7614,6 +7628,7 @@ tithe
 titis
 title
 titre
+titty
 tizzy
 toads
 toady
@@ -7850,6 +7865,7 @@ tuyer
 twaes
 twain
 twang
+twats
 tweak
 tweed
 tween
@@ -8323,6 +8339,7 @@ whomp
 whoof
 whoop
 whops
+whore
 whorl
 whort
 whose

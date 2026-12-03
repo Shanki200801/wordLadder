@@ -21,6 +21,32 @@ def test_suggest_and_check(client_factory):
     assert r.status_code == 400 and "dictionary" in r.json()["detail"]
 
 
+def test_profanity_toggle_controls_new_games(client_factory):
+    c = client_factory("Aayushi")
+    assert c.get("/api/me").json()["allow_profanity"] is False
+
+    # Off: the filtered word can't be an endpoint or a move.
+    r = c.post("/api/puzzles/check", json={"length": 4, "start": "funk", "end": "fuck"})
+    assert r.status_code == 400 and "dictionary" in r.json()["detail"]
+    clean = c.post("/api/games", json={"mode": "solo", "length": 4, "start": "funk", "end": "warm"}).json()
+    assert clean["allow_profanity"] is False
+    r = c.post(f"/api/games/{clean['code']}/moves", json={"word": "fuck"})
+    assert r.status_code == 400 and "dictionary" in r.json()["detail"]
+
+    # On: new games use the full dictionary.
+    assert c.post("/api/account/profanity", json={"allow": True}).json() == {"allow_profanity": True}
+    assert c.get("/api/me").json()["allow_profanity"] is True
+    assert c.post("/api/puzzles/check", json={"length": 4, "start": "funk", "end": "fuck"}).json() == {"par": 1}
+    full = c.post("/api/games", json={"mode": "solo", "length": 4, "start": "funk", "end": "warm"}).json()
+    assert full["allow_profanity"] is True
+    g = c.post(f"/api/games/{full['code']}/moves", json={"word": "fuck"}).json()
+    assert g["ladder"][-1]["word"] == "fuck"
+
+    # The setting only applies to games made after it changed.
+    old = c.get(f"/api/games/{clean['code']}").json()
+    assert old["allow_profanity"] is False
+
+
 def test_solo_game_to_three_stars(client_factory):
     c = client_factory("Aayushi")
     g = c.post("/api/games", json={"mode": "solo", "length": 4, "start": "cold", "end": "warm"}).json()

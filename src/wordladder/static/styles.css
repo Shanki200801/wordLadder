@@ -102,6 +102,17 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wra
   width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0;
   background: var(--p1-soft); color: var(--p1); font: 800 1rem var(--display);
 }
+.switch {
+  flex: none; width: 52px; height: 32px; padding: 3px; border: 0; border-radius: 99px;
+  background: var(--line); transition: background .15s ease;
+}
+.switch span {
+  display: block; width: 26px; height: 26px; border-radius: 50%; background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .15s ease;
+}
+.switch[aria-checked="true"] { background: var(--ok); }
+.switch[aria-checked="true"] span { transform: translateX(20px); }
+.switch[disabled] { opacity: .5; }
 .coach {
   background: var(--p2-soft); border-radius: 14px; padding: 12px 14px; font-size: .95rem; line-height: 1.45;
 }

@@ -42,10 +42,10 @@ def stars_for(steps: int, par: int) -> int:
     return 1
 
 
-def check_puzzle(length: int, start: str, end: str) -> int:
+def check_puzzle(length: int, start: str, end: str, allow_profanity: bool = False) -> int:
     """Validate a custom start and end word. Returns par."""
     start, end = start.strip().lower(), end.strip().lower()
-    g = engine.graph(length)
+    g = engine.graph(length, allow_profanity)
     for label, w in (("Start", start), ("End", end)):
         if len(w) != length:
             raise RuleError(f"{label} word must have {length} letters.")
@@ -75,6 +75,7 @@ def create_game(
     start: str | None = None,
     end: str | None = None,
     partner: Player | None = None,
+    allow_profanity: bool = False,
 ) -> Game:
     if mode not in MODES:
         raise RuleError("Mode must be solo, team or race.")
@@ -82,13 +83,13 @@ def create_game(
         raise RuleError("Word length must be 4, 5 or 6.")
     if start and end:
         start, end = start.strip().lower(), end.strip().lower()
-        par = check_puzzle(length, start, end)
+        par = check_puzzle(length, start, end, allow_profanity)
         if difficulty not in engine.DIFFICULTIES:
             difficulty = None
     else:
         if difficulty not in engine.DIFFICULTIES:
             raise RuleError("Difficulty must be easy, medium or hard.")
-        p = engine.graph(length).suggest(difficulty)
+        p = engine.graph(length, allow_profanity).suggest(difficulty)
         start, end, par = p.start, p.end, p.par
 
     ready = mode == "solo" or partner is not None
@@ -102,6 +103,7 @@ def create_game(
         par=par,
         status="active" if ready else "waiting",
         hints_left=HINTS[length],
+        allow_profanity=allow_profanity,
     )
     game.seats.append(GamePlayer(player=player, seat=1, steps_used=0, gave_up=False))
     if partner is not None:
@@ -196,7 +198,7 @@ def play_move(db: Session, game: Game, player: Player, word: str) -> Move:
     seat = _require_turn(game, player)
     word = word.strip().lower()
     here = current_word(game, seat)
-    g = engine.graph(game.length)
+    g = engine.graph(game.length, bool(game.allow_profanity))
     if len(word) != game.length or not word.isalpha():
         raise RuleError(f"Enter a {game.length}-letter word.")
     if word == here:
@@ -254,7 +256,7 @@ def use_hint(db: Session, game: Game, player: Player) -> dict:
     if hints_left(game, seat) <= 0:
         raise RuleError("No hints left in this game.")
     here = current_word(game, seat)
-    step = engine.graph(game.length).next_step(here, game.end_word)
+    step = engine.graph(game.length, bool(game.allow_profanity)).next_step(here, game.end_word)
     if step is None:
         raise RuleError("No way forward from here. Try Undo.")
     if game.mode in CLOCKED:
@@ -293,7 +295,10 @@ def play_again(db: Session, game: Game, player: Player, length: int, difficulty:
     if game.mode == "daily":
         raise RuleError("There's one daily ladder per day. Come back tomorrow!")
     partner = next((s.player for s in game.seats if s.player_id != player.id), None)
-    return create_game(db, player, game.mode, length, difficulty, partner=partner)
+    return create_game(
+        db, player, game.mode, length, difficulty, partner=partner,
+        allow_profanity=bool(game.allow_profanity),
+    )
 
 
 # ---------- race results ----------
@@ -351,7 +356,7 @@ def view(game: Game, player: Player, online: set[int] = frozenset()) -> dict:
     """Everything a player's screen needs, from their point of view."""
     me = seat_of(game, player)
     race = game.mode in CLOCKED
-    g = engine.graph(game.length)
+    g = engine.graph(game.length, bool(game.allow_profanity))
     here = current_word(game, me)
     distance = g.distance(here, game.end_word)
     finished = game.status in ("won", "gave_up", "finished")
@@ -364,6 +369,7 @@ def view(game: Game, player: Player, online: set[int] = frozenset()) -> dict:
         "start": game.start_word,
         "end": game.end_word,
         "par": game.par,
+        "allow_profanity": bool(game.allow_profanity),
         "status": game.status,
         "turn_seat": game.turn_seat,
         "my_seat": me,

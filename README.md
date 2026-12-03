@@ -52,10 +52,16 @@ uv run pytest
 
 Three tiers per word length, in `src/wordladder/data/`:
 
-- **valid**: every word in the public-domain ENABLE list. Any of these is accepted as a move.
-- **known**: valid words most people recognise. Suggested puzzles always have a shortest ladder
+- **valid**: every word in the public-domain ENABLE list, including profanity. Any of these is
+  accepted as a move when the player allows profanity.
+- **profane**: the words in `valid` that the default dictionary filters out.
+- **known**: clean words most people recognise. Suggested puzzles always have a shortest ladder
   made only of these, and hints use them.
-- **common**: everyday words. Only these are suggested as start and end words.
+- **common**: clean, everyday words. Only these are suggested as start and end words.
+
+The filter list lives in `scripts/profanity.txt`. Players can turn on **Allow profanity** in
+Account to use the full dictionary in games they create; daily ladders always use the filtered
+dictionary so the leaderboard stays fair. Suggested words and hints stay familiar in both modes.
 
 To rebuild them, download `enable1.txt` and run
 `uv run python scripts/build_wordlists.py path/to/enable1.txt`.

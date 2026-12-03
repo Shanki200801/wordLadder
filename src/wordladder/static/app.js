@@ -261,6 +261,15 @@ function renderAccount() {
         <span style="min-width:0"><span class="label">Username</span><br><b style="font:800 1.3rem var(--display)">${esc(m.name)}</b>
           <br><span class="small muted" style="overflow-wrap:anywhere">${GOOGLE_G} ${esc(m.email ?? "Google account")}</span></span>
       </section>
+      <section class="card stack">
+        <div class="row" style="align-items:center;justify-content:space-between;gap:14px">
+          <span class="stack" style="gap:2px">
+            <b style="font:800 1rem var(--display)">Allow profanity</b>
+            <span class="small muted">Use the unfiltered dictionary, including profane words, in games you create. Daily ladders stay family-friendly.</span>
+          </span>
+          <button class="switch" type="button" role="switch" aria-checked="${m.allow_profanity}" data-action="profanity" aria-label="Allow profanity"><span></span></button>
+        </div>
+      </section>
       <p class="small muted" style="margin:0">Only you can see your email. Sign in with the same Google account on any device to continue your games.</p>
       <button class="btn ghost" data-action="logout">Log out</button>
       <div style="margin-top:auto" class="stack">
@@ -402,6 +411,10 @@ function drawSetup() {
           ${MODES[s.mode].button}
         </button>
       </form>
+      <p class="small muted" style="margin:0;text-align:center">
+        Dictionary: ${state.me.allow_profanity ? "unfiltered (profanity allowed)" : "family-friendly"} ·
+        <a href="/account" data-link>Change in Account</a>
+      </p>
     </main>`;
   drawSetupStatus();
 }
@@ -423,7 +436,8 @@ async function suggest() {
   s.checking = true; s.error = null;
   drawSetupStatus();
   try {
-    const p = await api(`/api/suggest?length=${s.length}&difficulty=${s.difficulty}`);
+    const p = await api(`/api/suggest?length=${s.length}&difficulty=${s.difficulty}&profanity=${state.me.allow_profanity}`);
+    if (s.source !== "suggest") return;  // the player switched to their own words while we waited
     Object.assign(s, { start: p.start, end: p.end, par: p.par, checking: false });
     document.getElementById("pick-start").innerHTML = tiles(p.start, { target: p.end });
     document.getElementById("pick-end").innerHTML = tiles(p.end, { cls: "end" });
@@ -448,7 +462,7 @@ function onSetupInput() {
   drawSetupStatus();
   checkTimer = setTimeout(async () => {
     try {
-      const r = await api("/api/puzzles/check", { method: "POST", body: { length: s.length, start: s.start, end: s.end } });
+      const r = await api("/api/puzzles/check", { method: "POST", body: { length: s.length, start: s.start, end: s.end, profanity: state.me.allow_profanity } });
       s.par = r.par;
     } catch (e) {
       s.error = e.message;
@@ -601,6 +615,7 @@ function drawJoin(g) {
         <span class="muted small">to</span>
         ${tiles(g.end, { cls: "small end" })}
       </div>
+      ${g.allow_profanity ? `<p class="small muted" style="margin:0;text-align:center">This game uses the unfiltered dictionary, so profane words can appear.</p>` : ""}
       <button class="btn${MODES[g.mode].cls}" data-action="join">${race ? "Accept the challenge" : `Join ${esc(host)}'s game`}</button>
       <a class="linkish" href="/help?then=${encodeURIComponent(`/g/${g.code}`)}" data-link style="align-self:center">New to word ladders? How to play</a>
     </main>`;
@@ -612,7 +627,7 @@ function drawInvite(g) {
     <main class="screen">
       <div class="top">
         <a class="icon-btn" href="/" data-link aria-label="Back">←</a>
-        <span class="label">${g.length} letters · ${esc(g.difficulty ?? "your words")}</span>
+        <span class="label">${g.length} letters · ${esc(g.difficulty ?? "your words")}${g.allow_profanity ? " · profanity on" : ""}</span>
       </div>
       ${hero(g.mode, `
         <div class="stack" style="align-items:center;text-align:center;gap:10px;padding-block:6px">
@@ -1239,6 +1254,13 @@ function renderHelp() {
         </ul>
       </section>
       <section class="stack">
+        <h3>Words</h3>
+        <p class="small" style="margin:0">By default the game uses a family-friendly dictionary. Turn on
+          <b>Allow profanity</b> in Account to use the full dictionary, including profane words, in games
+          you create. Daily ladders always use the family-friendly dictionary so rankings stay fair.
+          Suggested words and hints stay familiar either way.</p>
+      </section>
+      <section class="stack">
         <h3>Reading the tiles</h3>
         <div class="legend">
           <span class="t hit">A</span><span>Right letter in the right place for the end word.</span>
@@ -1414,6 +1436,19 @@ const actions = {
     state.me = null;
     state.daily = null;
     go("/", { replace: true });
+  },
+  async profanity(el) {
+    const allow = !state.me.allow_profanity;
+    el.disabled = true;
+    try {
+      const r = await api("/api/account/profanity", { method: "POST", body: { allow } });
+      state.me.allow_profanity = r.allow_profanity;
+      toast(allow ? "Profanity allowed in new games" : "Profanity filtered in new games");
+      renderAccount();
+    } catch (e) {
+      toast(e.message);
+      el.disabled = false;
+    }
   },
   async "delete-account"(el) {
     if (giveUpArmed !== el) {  // same two-tap confirm as Give up

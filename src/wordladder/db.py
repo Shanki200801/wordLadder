@@ -38,6 +38,7 @@ class Player(Base):
     email: Mapped[str | None] = mapped_column(String(254))  # from Google; never shown to others
     name: Mapped[str | None] = mapped_column(String(20))  # username as typed; empty until chosen
     name_key: Mapped[str | None] = mapped_column(String(20), unique=True, index=True)  # lowercase, for uniqueness
+    allow_profanity: Mapped[bool | None] = mapped_column(default=False)  # new games use the full dictionary
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
@@ -72,6 +73,7 @@ class Game(Base):
     start_word: Mapped[str] = mapped_column(String(8))
     end_word: Mapped[str] = mapped_column(String(8))
     par: Mapped[int]
+    allow_profanity: Mapped[bool | None] = mapped_column(default=False)  # fixed when the game is made
     status: Mapped[str] = mapped_column(String(10))  # waiting | active | won | gave_up | finished (race)
     turn_seat: Mapped[int] = mapped_column(default=1)
     steps_used: Mapped[int] = mapped_column(default=0)

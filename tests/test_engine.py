@@ -54,6 +54,19 @@ def test_suggest_respects_par_range(length, difficulty):
         assert all(w in g.known for w in path)
 
 
+def test_profanity_filter_only_changes_the_full_dictionary():
+    clean, full = engine.graph(4), engine.graph(4, allow_profanity=True)
+    assert not clean.is_word("fuck")
+    assert full.is_word("fuck")
+    assert clean.is_word("cold") and full.is_word("cold")
+    assert clean.known == full.known and clean.common == full.common
+    # The clean graph still has exactly the same everyday words as before.
+    assert "cold" in clean.neighbours and "cord" in clean.neighbours["cold"]
+    assert clean.distance("cold", "warm") == 4
+    # A profane endpoint can still get a familiar, one-step solution.
+    assert full.shortest_path("funk", "fuck") == ["funk", "fuck"]
+
+
 def test_changed_position():
     assert engine.changed_position("cold", "cord") == 2
 

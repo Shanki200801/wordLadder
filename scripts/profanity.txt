@@ -1,0 +1,43 @@
+# Words kept out of the default, family-friendly dictionary.
+# They stay in valid_<length>.txt and become playable when a player turns on
+# "Allow profanity" in Account. One word per line; blank lines and # comments ignored.
+anal
+boner
+bitch
+chink
+cock
+cocks
+cunt
+cunts
+dick
+dicks
+dyke
+faggot
+fags
+fuck
+fucks
+gook
+kike
+nazi
+nazis
+nigga
+nigger
+piss
+porn
+prick
+pussy
+rape
+raped
+rapes
+rapist
+shit
+shits
+slut
+sluts
+spic
+tits
+titty
+twat
+twats
+wank
+whore

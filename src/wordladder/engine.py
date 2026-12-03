@@ -31,9 +31,12 @@ class WordGraph:
     """All valid words of one length, linked when they differ by exactly one letter.
 
     Three word tiers:
-      valid  - every accepted word
+      valid  - every accepted word for this graph (filtered or full)
       known  - words most people recognise; hints and solutions stick to these when they can
       common - everyday words; the only ones suggested as start or end words
+
+    The known and common tiers never contain profanity, so suggestions and hints stay
+    family-friendly even when the full dictionary is in use.
     """
 
     def __init__(self, length: int, valid: list[str], known: list[str], common: list[str]):
@@ -73,7 +76,7 @@ class WordGraph:
             return None
         known = self.distances_from(b, known_only=True)
         if known.get(a) == full[a]:
-            dist, allowed = known, self.known | {a}
+            dist, allowed = known, self.known | {a, b}
         else:
             dist, allowed = full, self.valid
         path = [a]
@@ -135,12 +138,21 @@ def _read(name: str) -> list[str]:
 
 
 @lru_cache(maxsize=None)
-def graph(length: int) -> WordGraph:
+def graph(length: int, allow_profanity: bool = False) -> WordGraph:
+    """The word graph for one length.
+
+    By default profanity is filtered out. Pass allow_profanity=True for the full
+    ENABLE dictionary. The daily ladder always uses the filtered graph.
+    """
     if length not in LENGTHS:
         raise ValueError(f"Word length must be one of {LENGTHS}")
+    valid = _read(f"valid_{length}.txt")
+    if not allow_profanity:
+        profane = set(_read(f"profane_{length}.txt"))
+        valid = [w for w in valid if w not in profane]
     return WordGraph(
         length,
-        _read(f"valid_{length}.txt"),
+        valid,
         _read(f"known_{length}.txt"),
         _read(f"common_{length}.txt"),
     )

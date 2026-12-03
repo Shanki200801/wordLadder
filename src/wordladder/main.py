@@ -47,6 +47,7 @@ async def lifespan(app: FastAPI):
     init_db()
     for n in engine.LENGTHS:  # build word graphs before the first request
         engine.graph(n)
+        engine.graph(n, allow_profanity=True)
     push.vapid()
     tasks = [asyncio.create_task(push.reminder_loop())]
     if url := os.environ.get("RENDER_EXTERNAL_URL"):  # set automatically on Render
@@ -158,7 +159,10 @@ def me(request: Request, db: DB):
     player = _player_from_token(db, request.cookies.get(COOKIE))
     if player is None:
         raise HTTPException(401, "Sign in to play.")
-    out = {"id": player.id, "name": player.name, "email": player.email, "needs_username": not player.name}
+    out = {
+        "id": player.id, "name": player.name, "email": player.email, "needs_username": not player.name,
+        "allow_profanity": bool(player.allow_profanity),
+    }
     if not player.name:
         out["suggestion"] = accounts.suggest_username(db, request.cookies.get(HINT_COOKIE))
     return out
@@ -176,7 +180,21 @@ def choose_username(body: UsernameIn, request: Request, db: DB):
     if player.name:
         raise HTTPException(400, "You already have a username.")
     accounts.set_username(db, player, body.username)
-    return {"id": player.id, "name": player.name, "email": player.email, "needs_username": False}
+    return {
+        "id": player.id, "name": player.name, "email": player.email, "needs_username": False,
+        "allow_profanity": bool(player.allow_profanity),
+    }
+
+
+class ProfanityIn(BaseModel):
+    allow: bool
+
+
+@app.post("/api/account/profanity")
+def set_profanity(body: ProfanityIn, player: Me, db: DB):
+    player.allow_profanity = body.allow
+    db.commit()
+    return {"allow_profanity": body.allow}
 
 
 @app.post("/api/logout")
@@ -200,10 +218,13 @@ def delete_account(request: Request, response: Response, db: DB):
 
 
 @app.get("/api/suggest")
-def suggest(length: int = 5, difficulty: str = "medium"):
+def suggest(request: Request, db: DB, length: int = 5, difficulty: str = "medium",
+            profanity: bool | None = None):
     if length not in engine.LENGTHS or difficulty not in engine.DIFFICULTIES:
         raise HTTPException(400, "Pick 4, 5 or 6 letters and easy, medium or hard.")
-    p = engine.graph(length).suggest(difficulty)
+    player = _player_from_token(db, request.cookies.get(COOKIE))
+    allow = profanity if profanity is not None else bool(player and player.allow_profanity)
+    p = engine.graph(length, allow).suggest(difficulty)
     return {"start": p.start, "end": p.end, "par": p.par}
 
 
@@ -211,13 +232,16 @@ class PuzzleIn(BaseModel):
     length: int
     start: str
     end: str
+    profanity: bool | None = None
 
 
 @app.post("/api/puzzles/check")
-def check_puzzle(body: PuzzleIn):
+def check_puzzle(body: PuzzleIn, request: Request, db: DB):
     if body.length not in engine.LENGTHS:
         raise HTTPException(400, "Word length must be 4, 5 or 6.")
-    return {"par": rules.check_puzzle(body.length, body.start, body.end)}
+    player = _player_from_token(db, request.cookies.get(COOKIE))
+    allow = body.profanity if body.profanity is not None else bool(player and player.allow_profanity)
+    return {"par": rules.check_puzzle(body.length, body.start, body.end, allow)}
 
 
 # ---------- games ----------
@@ -250,7 +274,10 @@ class NewGameIn(BaseModel):
 
 @app.post("/api/games")
 def new_game(body: NewGameIn, player: Me, db: DB):
-    game = rules.create_game(db, player, body.mode, body.length, body.difficulty, body.start, body.end)
+    game = rules.create_game(
+        db, player, body.mode, body.length, body.difficulty, body.start, body.end,
+        allow_profanity=bool(player.allow_profanity),
+    )
     return _view(game, player)
 
 
@@ -289,7 +316,7 @@ def invite(code: str, db: DB):
     game = _load(db, code)
     return {
         "code": game.code, "host": game.seats[0].player.name, "length": game.length,
-        "mode": game.mode,
+        "mode": game.mode, "allow_profanity": bool(game.allow_profanity),
         "open": game.mode != "solo" and game.status == "waiting",
     }
 
